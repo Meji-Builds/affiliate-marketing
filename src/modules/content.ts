@@ -23,7 +23,8 @@ export async function createContent(tx: Tx, ws: string, actor: string, i: { site
   if (i.kind === "review" && !ps.length) throw new UserError("Choose the product to cover.");
   await consume(tx, ws, "content_per_month");
   const title = i.title?.trim() || defaultTitle(i.kind, ps, i.keyword);
-  const language = i.language ?? "en"; let slug = slugify(title) + (language === "en" ? "" : `-${language}`);
+  const [site] = await tx`select language from sites where id = ${i.siteId}`; if (!site) throw new UserError("Choose a website.");
+  const language = i.language ?? site.language; let slug = slugify(title) + (language === "en" ? "" : `-${language}`);
   if ((await tx`select 1 from contents where site_id = ${i.siteId} and slug = ${slug}`).length) slug += `-${Date.now().toString(36).slice(-4)}`;
   if (["guides", "products", "quiz", "search", "about", "disclosure", "privacy", "terms", "contact", "category"].includes(slug)) slug += "-guide";
   const [c] = await tx`insert into contents (workspace_id, site_id, kind, title, slug, target_keyword, language, brief, product_ids, scheduled_at)

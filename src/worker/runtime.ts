@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { system, tenant } from "@/core/db";
 import { claim, runJob, type Handler, type Job } from "@/core/queue";
 import { messageOf } from "@/core/errors";
+import { span } from "@/core/telemetry";
 import { runAgent } from "@/modules/agents";
 import { advance } from "@/modules/content";
 import { sendPost, syncIntegration } from "@/modules/distribution";
@@ -28,7 +29,7 @@ const dead = async (j: Job, error: string) => {
     await tx`insert into notifications (workspace_id, level, title, body, href) values (${j.workspace_id}, 'warning', ${`Background task failed: ${j.kind}`}, ${error}, ${j.kind === "content.advance" ? `/app/content/${j.payload.contentId}` : "/app/health"})`;
   });
 };
-export const execute = (j: Job) => runJob(j, HANDLERS[j.kind], dead);
+export const execute = (j: Job) => span(`job ${j.kind}`, { "job.id": j.id, "job.attempt": j.attempt, "workspace.id": j.workspace_id }, () => runJob(j, HANDLERS[j.kind], dead));
 
 /** Runs due work until the queue is empty. Used by tests and one-off operations. */
 export async function drain(max = 500) {

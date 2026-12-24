@@ -33,9 +33,18 @@ const DIMS = {
   site: { t: "sites", col: "site_id", label: "name", views: true }, content: { t: "contents", col: "content_id", label: "title", views: true },
   product: { t: "products", col: "product_id", label: "name", views: false }, campaign: { t: "campaigns", col: "campaign_id", label: "name", views: false },
 } as const;
-export type Dim = keyof typeof DIMS;
+export type Dim = keyof typeof DIMS | "network" | "country";
 export type PerfRow = { id: string; label: string; views: number | null; clicks: number; conversions: number; earned: number; pending: number; reversed: number; cost_micros: number };
 export async function performance(tx: Tx, dim: Dim, currency: string, r: Range): Promise<PerfRow[]> {
+  if (dim === "network" || dim === "country") {
+    // A conversion belongs to the country of the click it matched. Reports do not state one themselves.
+    const cv = dim === "network" ? tx`x.network` : tx`coalesce(k.country, 'Unknown')`, ck = dim === "network" ? tx`g.network` : tx`coalesce(k.country, 'Unknown')`;
+    return (await tx`
+      with c as (select ${ck} as id, count(*)::int as clicks from clicks k left join products p on p.id = k.product_id left join programs g on g.id = p.program_id where not k.is_bot and k.created_at >= ${r.from}::date and k.created_at < ${r.to}::date + 1 group by 1),
+      v as (select ${cv} as id, count(*) filter (where x.status <> 'reversed')::int as conversions, coalesce(sum(commission_cents) filter (where x.status in ('approved','paid')), 0)::bigint as earned, coalesce(sum(commission_cents) filter (where x.status = 'pending'), 0)::bigint as pending, coalesce(sum(commission_cents) filter (where x.status = 'reversed'), 0)::bigint as reversed
+        from conversions x left join clicks k on k.id = x.click_id where not x.is_test and x.currency = ${currency} and x.occurred_at >= ${r.from}::date and x.occurred_at < ${r.to}::date + 1 group by 1)
+      select id, id as label, null::int as views, coalesce(clicks, 0) as clicks, coalesce(conversions, 0) as conversions, coalesce(earned, 0)::bigint as earned, coalesce(pending, 0)::bigint as pending, coalesce(reversed, 0)::bigint as reversed, 0::bigint as cost_micros from c full join v using (id) order by earned desc, clicks desc limit 200`) as unknown as PerfRow[];
+  }
   const d = DIMS[dim], col = tx(d.col), hasCost = dim !== "product";
   return (await tx`
     select e.id, e.${tx(d.label)} as label,

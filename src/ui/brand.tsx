@@ -1,0 +1,3 @@
+import Link from "next/link";
+export const Mark = ({ className = "size-6" }: { className?: string }) => <svg viewBox="0 0 32 32" aria-hidden className={className}><rect width="32" height="32" rx="7" fill="var(--color-accent)" /><path d="M8 22 14 10h4l6 12" fill="none" stroke="var(--color-on-accent)" strokeWidth="3" strokeLinejoin="round" /><circle cx="16" cy="21" r="2.4" fill="var(--color-on-accent)" /></svg>;
+export const Brand = ({ href = "/", name = "AffiliateOS" }: { href?: string; name?: string }) => <Link href={href} className="inline-flex items-center gap-2 text-[0.95rem] font-semibold tracking-tight"><Mark />{name}</Link>;

@@ -1,0 +1,3 @@
+import Link from "next/link"; import { requireAdmin } from "@/server/ctx"; import { Brand } from "@/ui/brand"; import { Toasts } from "@/ui/client";
+export const metadata = { title: "Owner console", robots: { index: false } };
+export default async function L({ children }: { children: React.ReactNode }) { await requireAdmin(); return <div className="min-h-dvh"><header className="flex items-center justify-between border-b bg-surface px-5 py-3"><Brand /><Link className="btn btn-sm" href="/app">Back to workspace</Link></header><main id="main" className="mx-auto max-w-[84rem] px-5 py-7">{children}</main><Toasts /></div>; }

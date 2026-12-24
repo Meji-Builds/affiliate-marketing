@@ -1,0 +1,6 @@
+"use server";
+import { act, actPlain, str } from "@/server/ctx"; import { setDomain, verifyDomain } from "@/modules/sites/domain"; import { tenant } from "@/core/db"; import { audit } from "@/core/platform";
+export const saveDomain = async (id: string, f: FormData) => act("admin", async (tx, c) => { await setDomain(tx, c.workspaceId, c.actor, id, str(f, "domain")); return str(f, "domain") ? "Domain saved. Add the DNS records, then verify it." : "Domain removed"; });
+export const checkDomain = async (id: string) => actPlain(async (c) => { await verifyDomain(c.workspaceId, id); await tenant(c.workspaceId, (tx) => audit(tx, c.workspaceId, c.actor, "domain.verify", id)); return "Domain verified. The website now answers on it."; }, { min: "admin" });
+export const removeSubscriber = async (id: string) => act("admin", async (tx) => { await tx`delete from subscribers where id = ${id}`; return "Subscriber and their consent record deleted"; });
+export const tagSubscriber = async (id: string, f: FormData) => act("editor", async (tx) => { await tx`update subscribers set tags = ${str(f, "tags").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 10)} where id = ${id}`; return "Tags saved"; });

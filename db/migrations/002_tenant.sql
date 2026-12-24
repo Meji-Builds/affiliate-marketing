@@ -160,7 +160,7 @@ create table sites (
   voice jsonb not null default '{}',
   nav jsonb not null default '[]',
   robots_extra text not null default '',
-  custom_domain citext unique,
+  custom_domain citext,
   domain_token text not null default encode(gen_random_bytes(12),'hex'),
   domain_verified_at timestamptz,
   status text not null default 'draft' check (status in ('draft','live','paused')),
@@ -169,6 +169,8 @@ create table sites (
   unique (workspace_id, id),
   foreign key (workspace_id, niche_id) references niches (workspace_id, id) on delete set null (niche_id)
 );
+-- Only a proven claim reserves a name, so nobody can block a domain they do not control.
+create unique index sites_verified_domain on sites (custom_domain) where domain_verified_at is not null;
 create table site_products (
   workspace_id uuid not null references workspaces on delete cascade,
   site_id uuid not null,
@@ -757,4 +759,14 @@ create table ticket_messages (
   body text not null,
   created_at timestamptz not null default now(),
   foreign key (workspace_id, ticket_id) references support_tickets (workspace_id, id) on delete cascade
+);
+-- Remembers the answer to each API write, so a client can repeat a request without repeating its effect.
+create table api_requests (
+  workspace_id uuid not null references workspaces on delete cascade,
+  key text not null,
+  fingerprint text not null,
+  status int not null,
+  response jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (workspace_id, key)
 );

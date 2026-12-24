@@ -1,0 +1,3 @@
+import type { Entitlements } from "@/core/platform";
+const n = (v: number, one: string, many = one + "s") => (v < 0 ? `Unlimited ${many}` : `${v.toLocaleString("en-US")} ${v === 1 ? one : many}`);
+export const planLines = (e: Entitlements) => [n(e.sites, "website"), `${n(e.content_per_month, "article")} a month`, e.ai_credits ? `${n(e.ai_credits, "AI credit")} a month` : "No AI credits", n(e.members, "member"), n(e.workflows, "workflow"), ...(e.custom_domains ? ["Custom domains"] : []), ...(e.autopilot ? ["Autopilot"] : []), ...(e.api_access ? ["API access"] : []), ...(e.white_label ? ["White label"] : [])];

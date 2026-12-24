@@ -1,0 +1,3 @@
+import { doAccept } from "@/server/actions/auth"; import { requireCtx } from "@/server/ctx"; import { Act } from "@/ui/client";
+export const metadata = { title: "Join a workspace" };
+export default async function P({ searchParams }: { searchParams: Promise<{ token?: string }> }) { const { token = "" } = await searchParams, c = await requireCtx(); return <><h1 className="mb-1 text-2xl">Join a workspace</h1><p className="mb-6 text-ink2">You are signed in as {c.email}. The invitation works only for the address it was sent to.</p><Act className="btn btn-primary" action={doAccept.bind(null, token)}>Accept the invitation</Act></>; }

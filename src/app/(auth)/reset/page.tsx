@@ -1,0 +1,3 @@
+import { doReset } from "@/server/actions/auth"; import { Field } from "@/ui/kit"; import { Form } from "@/ui/client";
+export const metadata = { title: "Choose a new password" };
+export default async function P({ searchParams }: { searchParams: Promise<{ token?: string }> }) { const { token = "" } = await searchParams; return <><h1 className="mb-6 text-2xl">Choose a new password</h1><Form action={doReset.bind(null, token)} submit="Change password"><Field label="New password" hint="At least 10 characters. Every device will be signed out."><input className="field" name="password" type="password" required minLength={10} autoComplete="new-password" /></Field></Form></>; }

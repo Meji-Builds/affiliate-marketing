@@ -48,7 +48,7 @@ export async function recordView(siteId: string, v: Visit, d: any) {
   await tenant(s.workspace_id, async (tx) => {
     const exp = isUuid(d.exp) && ["control", "variant"].includes(d.arm) ? (await tx`select id from experiments where id = ${d.exp} and site_id = ${siteId} and status = 'running'`)[0]?.id : null;
     await tx`insert into pageviews (workspace_id, site_id, content_id, path, visitor, country, referrer_host, utm, device, is_bot, bot_reason, experiment_id, variant)
-      values (${s.workspace_id}, ${siteId}, ${isUuid(d.content) ? d.content : null}, ${String(d.path ?? "/").slice(0, 300)}, ${visitorCode(v, siteId)}, ${country(v.headers)}, ${host(d.ref)}, ${json(tx, utm)}, ${c.device}, ${c.bot}, ${c.reason}, ${exp ?? null}, ${exp ? d.arm : null})`;
+      values (${s.workspace_id}, ${siteId}, (select id from contents where id = ${isUuid(d.content) ? d.content : null} and site_id = ${siteId}), ${String(d.path ?? "/").slice(0, 300)}, ${visitorCode(v, siteId)}, ${country(v.headers)}, ${host(d.ref)}, ${json(tx, utm)}, ${c.device}, ${c.bot}, ${c.reason}, ${exp ?? null}, ${exp ? d.arm : null})`;
   });
 }
 export async function recordVitals(siteId: string, v: Visit, d: any) {

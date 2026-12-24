@@ -1,0 +1,2 @@
+"use client";
+export default function E({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) { return <div className="max-w-md py-10"><h1 className="text-2xl">This page could not be loaded</h1><p className="mt-2 mb-5 text-ink2">Nothing was changed. Try again, and if it keeps happening, open a support ticket with this reference: {error.digest ?? "none"}.</p><button className="btn btn-primary" onClick={reset}>Try again</button></div>; }
