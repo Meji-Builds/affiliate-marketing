@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"; import { complianceCheck, factCheck } from "@/modules/content";
 /**
- * Measures the checks that stand between model output and readers, on sentences written for this set and not used to build the rules.
+ * Measures the checks that stand between model output and readers, on sentences written for this set. The same author wrote the rules, so the rate is optimistic.
  * The model itself is not called. `known: true` marks a miss we know about: rules cannot see a false claim that has no figure or trigger phrase.
  */
 const FACTS = { products: [{ name: "Taskly", price: "$8 per user / month", rating: "4.5 of 5 from 1,200 reviews", features: ["Boards", "Time tracking"], platforms: ["Web", "iOS"] }] };

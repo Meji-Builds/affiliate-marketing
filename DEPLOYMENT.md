@@ -1,0 +1,56 @@
+# Deployment
+
+The image, Compose file and proxy configuration are written but have not been run (see [BLOCKERS.md](BLOCKERS.md)). Try them on a staging server first.
+
+## One server
+
+Needs Docker, 2 CPU cores, 4 GB memory, and ports 80 and 443 open.
+
+1. Point `app.example.com` and, for published sites, `*.sites.example.com` at the server. A separate domain for sites is safer.
+2. Create `.env` from `.env.example`. Set `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `ENCRYPTION_KEY`, `APP_URL=https://app.example.com`, `APP_HOST=app.example.com`, `SITES_DOMAIN=sites.example.com` and `ACME_EMAIL`. Use letters and digits in the passwords, because they become part of a URL.
+3. Start everything. Migrations run first.
+
+```bash
+docker compose --profile app up -d --build
+```
+
+4. Create your account in the app, then make it the owner:
+
+```bash
+docker compose exec worker node dist/grant-admin.mjs you@example.com
+```
+
+Caddy gets a certificate for a host only when the app confirms it. Never set `ALLOW_TEST_BILLING` in production.
+
+Any host that runs a container and PostgreSQL 16 works. You need one web process, one worker process and `TRUSTED_PROXIES` set to the number of proxies in front. Workers can be added freely.
+
+## Activate live services
+
+| Service | Set | Then |
+|---|---|---|
+| AI model | `AI_PROVIDER`, `AI_MODEL`, the key, `AI_PRICE_INPUT`, `AI_PRICE_OUTPUT` | Set each workspace's budget under Costs |
+| Email | `RESEND_API_KEY`, `EMAIL_FROM` | Verify the sending domain first |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Webhook to `/api/webhooks/stripe`: checkout, subscription and invoice events. Start with test keys |
+| Paystack | `PAYSTACK_SECRET_KEY` | Webhook to `/api/webhooks/paystack`. Set plan currencies your account supports |
+| Networks and channels | In the app, under Integrations | Each workspace adds its own |
+| Traces | `OTEL_EXPORTER_OTLP_ENDPOINT` | Web and worker send spans over HTTP |
+
+## Watch
+
+- `/api/health/live`: the process answers. `/api/health/ready`: 503 without a database, `degraded` without a worker. Alert on both.
+- The owner console shows due and failed tasks. Logs are one JSON object per line.
+
+## Update and roll back
+
+Back up, deploy the new image, let migrations run. Migrations only move forward. To undo one, restore the backup. Customers' websites have their own one-click rollback.
+
+## Backup and recovery
+
+Run `scripts/backup.sh` daily and copy the file off the server. Store `ENCRYPTION_KEY` separately. To recover:
+
+1. Create an empty database and run `scripts/restore.sh <file> <url>`.
+2. Run migrations with `APP_DB_PASSWORD` set.
+3. Start one worker and check `/api/health/ready` and one published site.
+4. Move traffic.
+
+With daily dumps you can lose up to a day. Use a managed database with point-in-time recovery if that is too much. Practise the restore every quarter.
