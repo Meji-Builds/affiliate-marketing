@@ -19,7 +19,9 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test --trace off",
-    "test:load": "tsx tests/load/run.ts"
+    "test:load": "tsx tests/load/run.ts",
+    "bundle": "node scripts/bundle.mjs",
+    "db:backup": "bash scripts/backup.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -46,6 +48,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

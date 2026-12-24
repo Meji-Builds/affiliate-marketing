@@ -30,6 +30,8 @@ test("security headers, host separation and webhook signatures", async ({ reques
   const h = (await request.get("/login")).headers(); expect(h["content-security-policy"]).toContain("frame-ancestors 'none'"); expect(h["content-security-policy"]).toContain("nonce-"); expect(h["x-content-type-options"]).toBe("nosniff"); expect(h["x-powered-by"]).toBeUndefined();
   expect((await request.get("/login", { headers: { host: "evil.example" } })).status()).toBe(404);
   for (const w of ["stripe", "paystack"]) expect((await request.post(`/api/webhooks/${w}`, { data: { type: "invoice.paid" } })).status()).toBeGreaterThanOrEqual(400); expect((await request.get("/api/internal/domain-allowed?domain=evil.example")).status()).toBe(404);
+  // The TLS proxy asks on an internal host name.
+  expect((await request.get("/api/internal/domain-allowed?domain=localhost", { headers: { host: "web:3000" } })).status()).toBe(200);
   const cookie = (await p.context().cookies()).find((c) => /session/.test(c.name))!; expect(cookie.httpOnly).toBe(true); expect(cookie.sameSite).toBe("Lax");
 });
 test("a website visitor subscribes, confirms and unsubscribes", async () => {

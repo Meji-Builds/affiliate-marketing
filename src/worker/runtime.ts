@@ -44,7 +44,8 @@ export function startWorker(concurrency = Number(process.env.WORKER_CONCURRENCY 
     while (!stop) {
       let got = 0;
       await guard("claim", async () => { const jobs = await claim(concurrency - active.size); got = jobs.length; for (const j of jobs) { const t = Date.now(), p = execute(j).then((r) => log(r === "succeeded" ? "info" : "warn", "job", { id: j.id, kind: j.kind, workspace: j.workspace_id, attempt: j.attempt, result: r, ms: Date.now() - t })).catch((e) => log("error", "job crashed", { id: j.id, error: messageOf(e) })).finally(() => active.delete(p)); active.add(p); } });
-      if (active.size >= concurrency) await Promise.race(active); else if (!got) await new Promise((r) => setTimeout(r, 500));
+      if (active.size >= concurrency) await Promise.race(active); // A finished job may free a workspace's slot or unblock a dependent job, so look again at once.
+      else if (!got) { let t!: NodeJS.Timeout; await Promise.race([...active, new Promise((r) => { t = setTimeout(r, 500); })]); clearTimeout(t); }
     }
   })();
   const tickLoop = (async () => {

@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/core/env";
 
-const HEALTH = /^\/api\/health\//;
+/** Called by the orchestrator and the TLS proxy on an internal host name. The proxy refuses outside requests for /api/internal. */
+const INTERNAL = /^\/api\/(health|internal)\//;
 
 /** Sends requests for customer domains to the site server, and sets security headers on the application. */
 export function proxy(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").toLowerCase(), path = req.nextUrl.pathname, app = new URL(env.appUrl);
-  if (host !== app.host && !HEALTH.test(path)) {
+  if (host !== app.host && !INTERNAL.test(path)) {
     // Only published websites answer on other hosts. The application and its session cookie never do.
     const u = new URL(`/host/${encodeURIComponent(host.replace(/:\d+$/, ""))}${path}`, req.url); u.search = req.nextUrl.search;
     return NextResponse.rewrite(u);

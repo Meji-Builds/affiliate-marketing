@@ -1,0 +1,23 @@
+{
+	email {$ACME_EMAIL}
+	# A certificate is requested only for a host the app knows: the app itself, a site subdomain or a verified custom domain.
+	on_demand_tls {
+		ask http://web:3000/api/internal/domain-allowed
+	}
+}
+
+{$APP_HOST} {
+	# The certificate check is for this proxy only.
+	respond /api/internal/* 404
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	respond /api/internal/* 404
+	encode zstd gzip
+	reverse_proxy web:3000
+}

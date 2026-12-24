@@ -7,7 +7,7 @@ export type Job = { id: string; workspace_id: string; kind: string; payload: Rec
 export type JobOptions = { priority?: number; runAfter?: Date; dedupe?: string; maxAttempts?: number; dependsOn?: string[] };
 export type Handler = (job: Job) => Promise<unknown>;
 
-const LEASE_SEC = 60;
+const LEASE_SEC = 30;
 const PER_WORKSPACE = 6;
 
 /** Enqueue inside the caller's transaction, so work is never queued for a change that rolled back. */

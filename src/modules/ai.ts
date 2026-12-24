@@ -55,7 +55,7 @@ function anthropic(model: string): AiProvider {
   return {
     name: "anthropic", model,
     async call(system, user, schema, maxTokens) {
-      const client = new Anthropic({ timeout: 300_000, maxRetries: 1 });
+      const client = new Anthropic({ timeout: 300_000, maxRetries: 0 });
       const res = await client.messages.create({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }], output_config: { format: zodOutputFormat(schema) } });
       if (res.stop_reason === "refusal") throw new PermanentError("The model declined this request");
       if (res.stop_reason !== "end_turn") throw new Error(`Model stopped early (${res.stop_reason})`);
