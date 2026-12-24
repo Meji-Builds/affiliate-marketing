@@ -18,11 +18,11 @@ export async function rateLimit(key: string, limit: number, windowSec: number) {
   const [{ count }] = await system()`
     insert into rate_limits (key, window_start) values (${key}, ${start})
     on conflict (key, window_start) do update set count = rate_limits.count + 1 returning count`;
-  return { ok: count <= limit, retryAfter: Math.max(1, Math.ceil((start.getTime() + windowSec * 1000 - Date.now()) / 1000)) };
+  return { limited: count > limit, retryAfter: Math.max(1, Math.ceil((start.getTime() + windowSec * 1000 - Date.now()) / 1000)) };
 }
 export async function enforceRate(key: string, limit: number, windowSec: number) {
   const r = await rateLimit(key, limit, windowSec);
-  if (!r.ok) throw new UserError(`Too many attempts. Try again in ${r.retryAfter} seconds.`, 429);
+  if (r.limited) throw new UserError(`Too many attempts. Try again in ${r.retryAfter} seconds.`, 429);
 }
 
 export type Entitlements = {

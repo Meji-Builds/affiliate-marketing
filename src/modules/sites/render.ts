@@ -27,6 +27,11 @@ const ld = (o: object) => `<script type="application/ld+json">${JSON.stringify({
 const showsPrice = (p: SiteProduct) => p.price_cents != null && !/amazon/i.test(p.network);
 export const priceText = (p: SiteProduct) => !showsPrice(p) ? "See current price" : p.price_cents === 0 ? "Free" : `${money(p.price_cents, p.currency)}${p.price_per_seat ? " per user" : ""}${{ once: " once", month: " / month", year: " / year" }[p.price_period]}`;
 
+/** Black or white text, whichever reads better on a background color. */
+export function inkOn(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 ? "#fff" : "#000";
+}
 export function buildSite(s: Snapshot): Files {
   const files: Files = new Map(), site = s.site, byId = new Map(s.products.map((p) => [p.id, p])), avail = s.products.filter((p) => p.available);
   const contents = [...s.contents].sort((a, b) => b.published_at.localeCompare(a.published_at));
@@ -52,7 +57,7 @@ export function buildSite(s: Snapshot): Files {
     const title = o.title.includes(site.name) || o.title.length + site.name.length > 57 ? o.title : `${o.title} | ${site.name}`;
     const alts = o.content ? contents.filter((c) => c.id !== o.content!.id && c.slug.replace(/-[a-z]{2}$/, "") === o.content!.slug.replace(/-[a-z]{2}$/, "") && c.language !== o.content!.language) : [];
     files.set(path, { type: "text/html; charset=utf-8", body: `<!doctype html>
-<html lang="${esc(o.lang ?? site.language)}" class="t-${site.template}" style="--accent:${/^#[0-9a-f]{6}$/i.test(site.accent) ? site.accent : "#1f5f4a"}">
+<html lang="${esc(o.lang ?? site.language)}" class="t-${site.template}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>${o.desc ? `\n<meta name="description" content="${esc(o.desc)}">` : ""}
 ${o.noindex ? `<meta name="robots" content="noindex,follow">` : `<link rel="canonical" href="${O}${path}">`}
@@ -96,7 +101,7 @@ ${alts.map((c) => `<link rel="alternate" hreflang="${c.language}" href="${O}/${c
 
   // Products
   page("/products/", { title: "All products", desc: `Compare ${s.products.length} products by price, features and limitations.`, h1: "All products", wide: true, affiliate: true, crumbs: [["Products", "/products/"]],
-    body: `<form class="filters" data-filters><div><label for="fq">Name</label><input id="fq" name="q" type="search"></div><div><label for="fc">Category</label><select id="fc" name="cat"><option value="">All</option>${cats.map((c) => `<option>${esc(c.name)}</option>`).join("")}</select></div><label class="chk"><input type="checkbox" name="free"> Has a free plan</label><p role="status" data-count></p></form>${cards(s.products)}`,
+    body: `<ul class="chips">${cats.map((c) => `<li><a href="${B}/category/${c.slug}/">${esc(c.name)} (${c.items.length})</a></li>`).join("")}</ul>` + `<form class="filters" data-filters><div><label for="fq">Name</label><input id="fq" name="q" type="search"></div><div><label for="fc">Category</label><select id="fc" name="cat"><option value="">All</option>${cats.map((c) => `<option>${esc(c.name)}</option>`).join("")}</select></div><label class="chk"><input type="checkbox" name="free"> Has a free plan</label><p role="status" data-count></p></form>${cards(s.products)}`,
     ld: [{ "@type": "ItemList", itemListElement: s.products.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${O}/products/${p.slug}/`, name: p.name })) }] });
   for (const p of s.products) {
     const inside = contents.filter((c) => c.product_ids.includes(p.id));
@@ -130,7 +135,9 @@ ${alts.map((c) => `<link rel="alternate" hreflang="${c.language}" href="${O}/${c
   const mod = new Map(contents.map((c) => [`/${c.slug}/`, c.updated_at]));
   files.set("/sitemap.xml", { type: "application/xml", body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${O}${u}</loc>${mod.has(u) ? `<lastmod>${day(mod.get(u)!)}</lastmod>` : ""}</url>`).join("")}</urlset>` });
   files.set("/robots.txt", { type: "text/plain; charset=utf-8", body: `User-agent: *\nAllow: /\n${site.robots_extra ? site.robots_extra.trim() + "\n" : ""}Sitemap: ${O}/sitemap.xml\n` });
-  files.set("/style.css", { type: "text/css; charset=utf-8", body: SITE_CSS });
+  // Part of the stylesheet, because the content security policy refuses inline styles.
+  const accent = /^#[0-9a-f]{6}$/i.test(site.accent) ? site.accent : "#1f5f4a";
+  files.set("/style.css", { type: "text/css; charset=utf-8", body: `${SITE_CSS}\n:root{--accent:${accent};--accent-ink:${inkOn(accent)}}` });
   files.set("/site.js", { type: "text/javascript; charset=utf-8", body: SITE_JS });
   return files;
 }

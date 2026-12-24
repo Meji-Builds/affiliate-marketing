@@ -6,7 +6,7 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 
 export function PageHead({ title, lead, actions, back }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-    <div className="min-w-0 max-w-3xl">
+    <div className="min-w-0 max-w-3xl flex-1 basis-80">
       {back && <Link href={back.href} className="mb-1 inline-block text-xs text-ink2 hover:text-ink hover:underline">← {back.label}</Link>}
       <h1 className="text-2xl leading-tight [overflow-wrap:anywhere]">{title}</h1>
       {lead && <p className="mt-1 text-ink2">{lead}</p>}
@@ -46,7 +46,8 @@ export function Field({ label, hint, children, className }: { label: ReactNode; 
 export function Tabs({ base, tabs, active }: { base: string; tabs: [string, string, number?][]; active: string }) {
   return <nav aria-label="Sections" className="mb-5 flex gap-1 overflow-x-auto border-b">{tabs.map(([k, l, n]) => <Link key={k} href={k ? `${base}?tab=${k}` : base} scroll={false} aria-current={active === k ? "page" : undefined} className={cx("-mb-px border-b-2 px-3 py-2 whitespace-nowrap", active === k ? "border-accent font-semibold" : "border-transparent text-ink2 hover:text-ink")}>{l}{n ? <span className="ml-1.5 text-xs text-ink2 tabular-nums">{n}</span> : null}</Link>)}</nav>;
 }
-export const Meter = ({ value, max, label }: { value: number; max: number; label: string }) => { const p = max > 0 ? Math.min(100, (value / max) * 100) : 0; return <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} className="h-1.5 w-full overflow-hidden rounded-full bg-hover"><div className={cx("h-full rounded-full", p >= 100 ? "bg-bad" : p >= 80 ? "bg-warn" : "bg-accent")} style={{ width: `${p}%` }} /></div>; };
+/** A share of a limit, which turns amber near it. A score has no limit to run into, so `score` keeps one color. */
+export const Meter = ({ value, max, label, score }: { value: number; max: number; label: string; score?: boolean }) => { const p = max > 0 ? Math.min(100, (value / max) * 100) : 0; return <div role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} className="h-1.5 w-full overflow-hidden rounded-full bg-hover"><div className={cx("h-full rounded-full", score ? "bg-accent" : p >= 100 ? "bg-bad" : p >= 80 ? "bg-warn" : "bg-accent")} style={{ width: `${p}%` }} /></div>; };
 export const DL = ({ items }: { items: [ReactNode, ReactNode][] }) => <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-5 gap-y-1.5">{items.map(([k, v], i) => <div key={i} className="contents"><dt className="text-ink2">{k}</dt><dd className="min-w-0 [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>;
 export const Check = ({ name, label, value, defaultChecked, hint }: { name: string; label: ReactNode; value?: string; defaultChecked?: boolean; hint?: ReactNode }) => <label className="flex items-start gap-2.5 py-1"><input type="checkbox" name={name} value={value ?? "yes"} defaultChecked={defaultChecked} className="mt-0.5" /><span className="min-w-0">{label}{hint && <span className="block text-xs text-ink2">{hint}</span>}</span></label>;
 

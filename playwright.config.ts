@@ -6,7 +6,7 @@ export const e2eEnv = {
 };
 /** Runs against the production build (`npm run build` first) with a database of its own and a real worker process. */
 export default defineConfig({
-  testDir: "tests/e2e", globalSetup: "./tests/e2e/global.ts", timeout: 60_000, expect: { timeout: 6_000 }, workers: 1, fullyParallel: false, retries: 0, reporter: [["list"]],
+  testDir: "tests/e2e", globalSetup: "./tests/e2e/global.ts", timeout: 60_000, expect: { timeout: 6_000 }, workers: 4, reporter: [["list"]],
   use: { baseURL: e2eEnv.APP_URL, trace: "retain-on-failure", userAgent: devices["Desktop Chrome"].userAgent, viewport: { width: 1360, height: 850 } },
   projects: [{ name: "chromium" }],
 });

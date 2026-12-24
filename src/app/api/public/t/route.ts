@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   try {
     const v = visit(req.headers), text = await req.text(); if (text.length > 4000) return done();
     const d = JSON.parse(text); if (!isUuid(d.site)) return done();
-    if (!(await rateLimit(`t:${v.ip}`, 240, 60))) return done();
+    if ((await rateLimit(`t:${v.ip}`, 240, 60)).limited) return done();
     if (d.kind === "view") await recordView(d.site, v, d);
     else if (d.kind === "vitals") await recordVitals(d.site, v, d);
     else if (d.kind === "click" && typeof d.link === "string") await recordClick(d.link, v, { id: d.id, contentId: d.content, placement: String(d.placement ?? "").slice(0, 100), experimentId: d.exp, arm: d.arm, campaign: d.campaign ? String(d.campaign).slice(0, 100) : null, redirecting: false });

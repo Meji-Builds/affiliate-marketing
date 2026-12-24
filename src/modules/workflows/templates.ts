@@ -1,5 +1,5 @@
 import type { Definition, WfNode, WfEdge } from "./schema";
-const n = (id: string, type: WfNode["type"], name: string, config: Record<string, unknown>, x: number, y = 0, retries?: number): WfNode => ({ id, type, name, config, x, y, ...(retries != null && { retries }) });
+const n = (id: string, type: WfNode["type"], name: string, config: Record<string, unknown>, x: number, y = 0, retries?: number): WfNode => ({ id, type, name, config, x: Math.round(x * 1.3), y, ...(retries != null && { retries }) });
 const e = (source: string, target: string, handle = "out"): WfEdge => ({ id: `${source}-${handle}-${target}`, source, target, handle });
 const def = (nodes: WfNode[], edges: WfEdge[]): Definition => ({ nodes, edges });
 export type Template = { key: string; name: string; description: string; definition: Definition };

@@ -42,7 +42,7 @@ export async function linkFor(tx: Tx, ws: string, l: { productId: string; siteId
 }
 
 /** Collects the current, publishable state of a site. Unapproved content can never enter a snapshot. */
-export async function snapshot(tx: Tx, ws: string, siteId: string, o: { previewContentId?: string } = {}): Promise<Snapshot> {
+export async function snapshot(tx: Tx, ws: string, siteId: string, o: { preview?: boolean; previewContentId?: string } = {}): Promise<Snapshot> {
   const [s] = await tx`select * from sites where id = ${siteId}`;
   if (!s) throw new UserError("Website not found", 404);
   const rows = await tx`select p.*, g.network, g.redirect_allowed, g.subid_param from site_products sp join products p on p.id = sp.product_id join programs g on g.id = p.program_id where sp.site_id = ${siteId} order by sp.position`;
@@ -50,7 +50,7 @@ export async function snapshot(tx: Tx, ws: string, siteId: string, o: { previewC
   const extra = [...new Set(contents.flatMap((c) => c.product_ids as string[]))].filter((id) => !rows.some((r) => r.id === id));
   if (extra.length) rows.push(...(await tx`select p.*, g.network, g.redirect_allowed, g.subid_param from products p join programs g on g.id = p.program_id where p.id = any(${extra}::uuid[])`));
   const products = [];
-  for (const p of rows) products.push({ ...p, redirect: p.redirect_allowed, verified_at: p.verified_at?.toISOString() ?? null, link_code: (await linkFor(tx, ws, { productId: p.id, siteId })).code });
+  for (const p of rows) products.push({ ...p, redirect: p.redirect_allowed, verified_at: p.verified_at?.toISOString() ?? null, link_code: o.preview ? "preview" : (await linkFor(tx, ws, { productId: p.id, siteId })).code });
   const [x] = await tx`select id, control, variant from experiments where site_id = ${siteId} and status = 'running'`;
   const media = await tx`select id, hash from media where ${contents.map((c) => c.body_md).join("\n")} like '%media:' || id || '%'`;
   const { e } = await entitlements(tx, ws), [w] = await tx`select branding from workspaces where id = ${ws}`;

@@ -32,7 +32,7 @@ export async function handle(req: Request, segments: string[]): Promise<Response
   try {
     const key = req.headers.get("authorization")?.match(/^Bearer (aos_[\w-]+)$/)?.[1]; if (!key) return fail(401, "Send your key as: Authorization: Bearer aos_…", { "www-authenticate": "Bearer" });
     const [k] = await system()`update api_keys set last_used_at = now() where key_hash = ${sha256(key)} and revoked_at is null returning id, workspace_id, scopes, (select currency from workspaces where id = workspace_id) as currency`; if (!k) return fail(401, "This key is not valid or was revoked.");
-    if (!(await rateLimit(`api:${k.id}`, 120, 60))) return fail(429, "The limit is 120 requests a minute.", { "retry-after": "60" });
+    const rl = await rateLimit(`api:${k.id}`, 120, 60); if (rl.limited) return fail(429, "The limit is 120 requests a minute.", { "retry-after": String(rl.retryAfter) });
     const path = "/" + segments.join("/"); let params: Record<string, string> = {}, known = false;
     const e = ENDPOINTS.find((x) => { const a = x.path.split("/"), b = path.split("/"), p: Record<string, string> = {}; if (a.length !== b.length || !a.every((s, i) => (s.startsWith("{") ? ((p[s.slice(1, -1)] = b[i]), true) : s === b[i]))) return false; known = true; if (x.method !== req.method) return false; params = p; return true; });
     if (!e) return fail(known ? 405 : 404, known ? "Method not allowed" : "No such endpoint");
