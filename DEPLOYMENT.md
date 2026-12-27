@@ -24,6 +24,16 @@ Caddy gets a certificate for a host only when the app confirms it. Never set `AL
 
 Any host that runs a container and PostgreSQL 16 works. You need one web process, one worker process and `TRUSTED_PROXIES` set to the number of proxies in front. Workers can be added freely.
 
+### Vercel
+
+Vercel can serve the web app but not the worker, which must run all the time. Without a worker nothing is drafted, scheduled or synced. So you need three parts:
+
+1. A PostgreSQL 16 database that both can reach.
+2. The web app on Vercel, with at least `DATABASE_SYSTEM_URL`, `DATABASE_URL`, `ENCRYPTION_KEY`, `APP_URL` and `TRUSTED_PROXIES=1`. Set a low `DB_POOL`, such as 3, because every instance opens its own connections.
+3. The worker on a host that runs containers, with the same settings and the command `node dist/worker.mjs`. Run `node dist/migrate.mjs` there first, with `APP_DB_PASSWORD` set.
+
+One host for all three parts is simpler. This split has not been tested. A page titled "Setup needed" lists required settings that are missing.
+
 ## Activate live services
 
 | Service | Set | Then |

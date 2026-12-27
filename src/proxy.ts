@@ -4,9 +4,14 @@ import { env } from "@/core/env";
 /** Called by the orchestrator and the TLS proxy on an internal host name. The proxy refuses outside requests for /api/internal. */
 const INTERNAL = /^\/api\/(health|internal)\//;
 
+/** An install without its settings says so, instead of failing on every page. Names only, never values. */
+const setupPage = (missing: string[]) => new NextResponse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Setup needed</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:36rem;margin:15vh auto;padding:0 1.25rem;color-scheme:light dark}</style><main><h1>Setup needed</h1><p>AffiliateOS is installed, but these settings are missing:</p><ul>${missing.map((m) => `<li><code>${m}</code></li>`).join("")}</ul><p>Add them, run the database migrations, then deploy again. DEPLOYMENT.md has the steps.</p></main></html>`,
+  { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
+
 /** Sends requests for customer domains to the site server, and sets security headers on the application. */
 export function proxy(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").toLowerCase(), path = req.nextUrl.pathname, app = new URL(env.appUrl);
+  if (env.missing.length && !INTERNAL.test(path) && !path.startsWith("/_next/")) return setupPage(env.missing);
   if (host !== app.host && !INTERNAL.test(path)) {
     // Only published websites answer on other hosts. The application and its session cookie never do.
     const u = new URL(`/host/${encodeURIComponent(host.replace(/:\d+$/, ""))}${path}`, req.url); u.search = req.nextUrl.search;
