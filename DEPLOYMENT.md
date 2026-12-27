@@ -24,6 +24,28 @@ Caddy gets a certificate for a host only when the app confirms it. Never set `AL
 
 Any host that runs a container and PostgreSQL 16 works. You need one web process, one worker process and `TRUSTED_PROXIES` set to the number of proxies in front. Workers can be added freely.
 
+### Render
+
+`render.yaml` creates the web app, the worker and the database together. It has been checked against Render's published schema, and the same commands were rehearsed locally on a database without superuser rights. It has not been deployed yet.
+
+Cost with the plans in the file: web $7, worker $7, database $6, plus $1.50 for 5 GB of storage, so about $21.50 a month (prices read December 2026). Change the region in the file before the first deployment if Frankfurt is far from your visitors. It cannot be changed later.
+
+1. In the Render dashboard choose **New → Blueprint**, connect this repository and pick the `main` branch.
+2. Check the list and the price it shows, then choose **Deploy Blueprint**.
+3. Open the environment group `affiliateos-settings` and copy `ENCRYPTION_KEY` to a password manager. Without it, saved credentials cannot be read after a restore.
+4. Open the web service's address and create your account at once. Then open the web service's **Shell** page and make yourself the owner:
+
+```bash
+node dist/grant-admin.mjs you@example.com
+```
+
+- **Your own address:** add the domain to the web service in Render, then add `APP_URL=https://app.example.com` to `affiliateos-settings`.
+- **Domains of published sites:** besides the check in the app, add each domain to the web service in Render, which then issues its certificate. The Hobby plan includes 2 domains, and more cost $0.25 a month each. If you sell to many customers who bring their own domains, use the one-server setup above, where certificates are automatic.
+- **Optional services:** add the keys under "Activate live services" to `affiliateos-settings`.
+- **Backups:** Render can restore the database to any moment in the last 3 days (7 on its Pro plan). Take your own copies as well.
+- **Updates:** a push to `main` deploys after CI passes. Migrations run first.
+- **Memory:** both services have 512 MB. Move to the next plan if Render reports memory limits.
+
 ### Vercel
 
 Vercel can serve the web app but not the worker, which must run all the time. Without a worker nothing is drafted, scheduled or synced. So you need three parts:

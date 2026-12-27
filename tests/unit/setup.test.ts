@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest"; import { NextRequest } from "next/server"; import { proxy } from "@/proxy"; import { env } from "@/core/env";
+import { afterEach, describe, expect, it, vi } from "vitest"; import { NextRequest } from "next/server"; import { proxy } from "@/proxy"; import { env } from "@/core/env"; import { clientIp } from "@/server/request";
 const get = (path: string) => proxy(new NextRequest(`http://app.test${path}`, { headers: { host: "app.test" } }));
 afterEach(() => vi.unstubAllEnvs());
 describe("an install without its settings", () => {
-  it("names what is missing instead of failing", async () => { for (const n of ["DATABASE_SYSTEM_URL", "DATABASE_URL"]) vi.stubEnv(n, ""); vi.stubEnv("ENCRYPTION_KEY", "secret-value"); const r = get("/"), t = await r.text(); expect(r.status).toBe(503); expect(t).toContain("DATABASE_SYSTEM_URL"); expect(t).not.toContain("ENCRYPTION_KEY"); expect(t).not.toContain("secret-value"); });
-  it("still answers health checks", () => { vi.stubEnv("DATABASE_URL", ""); expect(get("/api/health/live").status).toBe(200); });
+  it("names what is missing instead of failing", async () => { for (const n of ["DATABASE_SYSTEM_URL", "DATABASE_URL", "APP_DB_PASSWORD"]) vi.stubEnv(n, ""); vi.stubEnv("ENCRYPTION_KEY", "secret-value"); const r = get("/"), t = await r.text(); expect(r.status).toBe(503); expect(t).toContain("DATABASE_SYSTEM_URL"); expect(t).not.toContain("ENCRYPTION_KEY"); expect(t).not.toContain("secret-value"); });
+  it("still answers health checks", () => { vi.stubEnv("DATABASE_SYSTEM_URL", ""); expect(get("/api/health/live").status).toBe(200); });
   it("serves normally once complete", () => { for (const n of ["DATABASE_SYSTEM_URL", "DATABASE_URL", "ENCRYPTION_KEY"]) vi.stubEnv(n, "x"); expect(get("/").status).toBe(200); });
+  it("builds the restricted login from the system address", () => { vi.stubEnv("DATABASE_URL", ""); vi.stubEnv("DATABASE_SYSTEM_URL", "postgres://owner:pw@db:5432/aos?sslmode=require"); vi.stubEnv("APP_DB_PASSWORD", "a+b/c="); const u = new URL(env.databaseUrl); expect([u.username, decodeURIComponent(u.password), u.host, u.pathname, u.search]).toEqual(["affiliateos_app", "a+b/c=", "db:5432", "/aos", "?sslmode=require"]); });
+  it("reads the visitor's address from the host's own header only when told to", () => { const h = new Headers({ "cf-connecting-ip": "203.0.113.9", "x-forwarded-for": "198.51.100.1" }); expect(clientIp(h)).toBe("198.51.100.1"); vi.stubEnv("CLIENT_IP_HEADER", "cf-connecting-ip"); expect(clientIp(h)).toBe("203.0.113.9"); expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.1" }))).toBe("198.51.100.1"); });
   it("uses Vercel's address only when APP_URL is not set", () => { vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "x.vercel.app"); expect(env.appUrl).toBe("http://app.test"); vi.stubEnv("APP_URL", ""); expect(env.appUrl).toBe("https://x.vercel.app"); });
 });

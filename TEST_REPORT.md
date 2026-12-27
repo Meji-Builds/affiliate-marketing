@@ -4,11 +4,12 @@ Run on 24 December 2026: 4 CPU cores, 15 GB memory, Node 22, PostgreSQL 16, Chro
 
 | Suite | Result | Covers |
 |---|---|---|
-| Unit, integration, evaluation | **211 of 211 passed**, about 10 s | Scoring, content checks, encryption, SSRF, tenancy, roles, queue recovery, workflows, budgets, billing, webhook replay, publishing, domains, API |
+| Unit, integration, evaluation | **217 of 217 passed**, about 10 s | Scoring, content checks, encryption, SSRF, tenancy, roles, queue recovery, workflows, budgets, billing, webhook replay, publishing, domains, API |
 | Browser | **24 of 24 passed**, about 60 s | Production build, real worker, its own database |
 | Load | **0 errors** | See [docs/OPERATIONS.md](docs/OPERATIONS.md) |
 | Worker crash | **Passed** | Worker killed with 6 jobs running and 394 waiting. All 400 finished 28 s after a new worker started, and the 6 interrupted ones were recovered |
 | Backup and restore | **Passed** | Restored into a new database. Counts and file hashes were identical. Restoring over a filled database is refused |
+| Managed-style database | **Passed** | 27 December 2026: 216 tests, then migrate, worker, web, sign-up and owner grant, all with a login that is not a superuser |
 | CI on GitHub | **[Passed](https://github.com/Meji-Builds/affiliate-marketing/actions/runs/52168384792)** | 27 December 2026: dependency audit, type check, both test suites, production build, and the container image build |
 
 ## Acceptance scenario

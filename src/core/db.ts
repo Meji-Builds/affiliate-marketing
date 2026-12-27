@@ -24,7 +24,7 @@ export function system(): postgres.Sql {
 
 /** Runs `fn` in a transaction confined by row level security to one workspace. */
 export function tenant<T>(workspaceId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  const app = (g.__aosApp ??= postgres(env.required("DATABASE_URL"), options) as unknown as postgres.Sql);
+  const app = (g.__aosApp ??= postgres(env.databaseUrl, options) as unknown as postgres.Sql);
   return app.begin(async (tx) => {
     await tx`select set_config('app.workspace_id', ${workspaceId}, true)`;
     return fn(tx);

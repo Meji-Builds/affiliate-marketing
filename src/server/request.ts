@@ -8,6 +8,7 @@ import type { Visit } from "@/modules/tracking";
  * With no proxy, the server sets the header itself unless the client sent one, so set TRUSTED_PROXIES in production.
  */
 export function clientIp(h: Headers) {
+  const direct = env.clientIpHeader && h.get(env.clientIpHeader)?.trim(); if (direct) return direct;
   const list = (h.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   return list[Math.max(0, list.length - Math.max(1, env.trustedProxies))] ?? "unknown";
 }

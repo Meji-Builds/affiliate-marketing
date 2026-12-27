@@ -12,6 +12,8 @@
 | Search Console | No service account | CSV import | Service account added to the property |
 | Running the containers together, and live SSL | No server or public domain yet | The image builds in CI, and its server and worker were run outside a container | Follow DEPLOYMENT.md on a staging server |
 
+The Render setup (`render.yaml`) matches Render's schema but has not been deployed. There, each customer domain must be added by hand in Render.
+
 ## Not built
 
 - APIs for Amazon, CJ, PartnerStack, ClickBank and Digistore24. Use CSV import.

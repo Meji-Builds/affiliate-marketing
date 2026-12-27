@@ -1,9 +1,16 @@
 /** Environment access. Values are read lazily so builds and tests do not need every variable. */
 export const env = {
-  /** Vercel names its own address, so an install there answers before APP_URL is set. */
-  get appUrl() { const v = process.env.VERCEL_PROJECT_PRODUCTION_URL; return (process.env.APP_URL || (v ? `https://${v}` : "http://localhost:3000")).replace(/\/$/, ""); },
+  /** Render and Vercel name their own address, so an install there answers before APP_URL is set. */
+  get appUrl() { const v = process.env.VERCEL_PROJECT_PRODUCTION_URL; return (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || process.env.DEFAULT_APP_URL || (v ? `https://${v}` : "http://localhost:3000")).replace(/\/$/, ""); },
+  /** The restricted login. Without DATABASE_URL it is the system address with the app role and APP_DB_PASSWORD. */
+  get databaseUrl() {
+    if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+    const u = new URL(env.required("DATABASE_SYSTEM_URL")); u.username = "affiliateos_app"; u.password = encodeURIComponent(env.required("APP_DB_PASSWORD")); return u.href;
+  },
   /** Settings the app cannot run without. */
-  get missing() { return ["DATABASE_SYSTEM_URL", "DATABASE_URL", "ENCRYPTION_KEY"].filter((n) => !process.env[n]); },
+  get missing() { const has = (n: string) => !!process.env[n]; return ["DATABASE_SYSTEM_URL", ...(has("DATABASE_URL") ? [] : ["APP_DB_PASSWORD"]), "ENCRYPTION_KEY"].filter((n) => !has(n)); },
+  /** A header the hosting proxy always overwrites with the visitor's address, such as cf-connecting-ip. */
+  get clientIpHeader() { return process.env.CLIENT_IP_HEADER || null; },
   get sitesDomain() { return process.env.SITES_DOMAIN || null; },
   get trustedProxies() { return Number(process.env.TRUSTED_PROXIES ?? 0) || 0; },
   get testBilling() { return process.env.ALLOW_TEST_BILLING === "1"; },
