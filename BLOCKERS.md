@@ -12,7 +12,7 @@
 | Search Console | No service account | CSV import | Service account added to the property |
 | Running the containers together, and live SSL | No server or public domain yet | The image builds in CI, and its server and worker were run outside a container | Follow DEPLOYMENT.md on a staging server |
 
-The Render setup (`render.yaml`) matches Render's schema but has not been deployed. There, each customer domain must be added by hand in Render.
+The Render setups (`render.yaml`, free, and `render.paid.yaml`) match Render's schema but have not been deployed. There, each customer domain must be added by hand in Render.
 
 ## Not built
 

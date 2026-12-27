@@ -1,52 +1,27 @@
-# Runs the web app, the worker and the database on Render. Steps: DEPLOYMENT.md, "Render".
-# Compute is about $20 a month with these plans, plus $0.30 per GB of database storage (prices read December 2026).
-databases:
-  - name: affiliateos-db
-    plan: 0.1c-256mb
-    diskSizeGB: 5
-    postgresMajorVersion: "16"
+# Free setup, without a card: one free Render service runs the app and the worker, and Neon holds the database.
+# For trying AffiliateOS out. It sleeps when idle. Steps and limits: DEPLOYMENT.md, "Free". For live websites use render.paid.yaml.
+services:
+  - type: web
+    name: affiliateos
+    runtime: docker
+    plan: free
     region: frankfurt
-    ipAllowList: [] # Reachable from these services only.
-
-envVarGroups:
-  # Shared by web and worker. Add optional keys (AI, email, payments) and APP_URL here in the dashboard.
-  - name: affiliateos-settings
+    autoDeployTrigger: checksPass
+    dockerCommand: node dist/start.mjs
+    healthCheckPath: /api/health/live
     envVars:
+      # Render asks for these three when you create the Blueprint.
+      - { key: DATABASE_SYSTEM_URL, sync: false }
+      - { key: OWNER_EMAIL, sync: false }
+      - { key: OWNER_PASSWORD, sync: false }
       - { key: ENCRYPTION_KEY, generateValue: true }
       - { key: APP_DB_PASSWORD, generateValue: true }
+      - { key: SIGNUPS, value: closed }
       # Render's proxy sets this header itself, so a visitor cannot forge it.
       - { key: CLIENT_IP_HEADER, value: cf-connecting-ip }
       - { key: TRUSTED_PROXIES, value: "1" }
-      # Two pools per process. Web and worker stay under the database's 100 connections, even while a deploy runs both versions.
-      - { key: DB_POOL, value: "8" }
-      - { key: WORKER_CONCURRENCY, value: "4" }
-
-services:
-  - type: web
-    name: affiliateos-web
-    runtime: docker
-    plan: 0.5c-512mb
-    region: frankfurt
-    autoDeployTrigger: checksPass
-    preDeployCommand: node dist/migrate.mjs
-    healthCheckPath: /api/health/live
-    envVars:
-      - fromGroup: affiliateos-settings
-      - key: DATABASE_SYSTEM_URL
-        fromDatabase: { name: affiliateos-db, property: connectionString }
-
-  - type: worker
-    name: affiliateos-worker
-    runtime: docker
-    plan: 0.5c-512mb
-    region: frankfurt
-    autoDeployTrigger: checksPass
-    dockerCommand: node dist/worker.mjs
-    maxShutdownDelaySeconds: 40
-    envVars:
-      - fromGroup: affiliateos-settings
-      - key: DATABASE_SYSTEM_URL
-        fromDatabase: { name: affiliateos-db, property: connectionString }
-      # Used until APP_URL is set.
-      - key: DEFAULT_APP_URL
-        fromService: { type: web, name: affiliateos-web, envVarKey: RENDER_EXTERNAL_URL }
+      # Small limits for 512 MB of memory and a tenth of a CPU.
+      - { key: DB_POOL, value: "4" }
+      - { key: WORKER_CONCURRENCY, value: "2" }
+      - { key: WORKER_POLL_MS, value: "3000" }
+      - { key: NODE_OPTIONS, value: "--max-old-space-size=192" }

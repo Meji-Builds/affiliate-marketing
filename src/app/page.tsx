@@ -1,5 +1,8 @@
-import Link from "next/link"; import { plans } from "@/modules/billing"; import { session } from "@/server/ctx"; import { Brand } from "@/ui/brand"; import { planLines } from "@/ui/plans"; import { money } from "@/modules/util";
+import Link from "next/link"; import { redirect } from "next/navigation"; import { env } from "@/core/env"; import { plans } from "@/modules/billing"; import { session } from "@/server/ctx"; import { Brand } from "@/ui/brand"; import { planLines } from "@/ui/plans"; import { money } from "@/modules/util";
+export const dynamic = "force-dynamic";
 export default async function Home() {
+  // A private install has nothing to sell on its front page.
+  if (env.signupsClosed) redirect("/app");
   const [ps, c] = await Promise.all([plans(), session()]);
   return <div className="mx-auto max-w-6xl px-5">
     <header className="flex items-center justify-between gap-4 py-5"><Brand /><nav className="flex items-center gap-2"><Link className="btn btn-quiet max-sm:hidden" href="/discover">Marketplace</Link>{c ? <Link className="btn btn-primary" href="/app"><span className="max-w-40 truncate">Open {c.workspaceName}</span></Link> : <><Link className="btn btn-quiet" href="/login">Sign in</Link><Link className="btn btn-primary" href="/register">Create an account</Link></>}</nav></header>

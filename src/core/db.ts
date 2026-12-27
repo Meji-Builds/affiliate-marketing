@@ -19,7 +19,7 @@ const options: postgres.Options<Record<string, postgres.PostgresType>> = {
 
 /** Bypasses row level security. Only for sign-in, the queue, public serving, webhooks and super-admin. */
 export function system(): postgres.Sql {
-  return (g.__aosSystem ??= postgres(env.required("DATABASE_SYSTEM_URL"), options) as unknown as postgres.Sql);
+  return (g.__aosSystem ??= postgres(env.systemUrl, options) as unknown as postgres.Sql);
 }
 
 /** Runs `fn` in a transaction confined by row level security to one workspace. */

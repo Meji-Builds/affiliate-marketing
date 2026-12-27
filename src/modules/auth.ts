@@ -154,6 +154,12 @@ export async function invite(c: Ctx, email: string, role: Role) {
   await tenant(c.workspaceId, (tx) => audit(tx, c.workspaceId, c.actor, "member.invite", email, { role }));
   return url;
 }
+/** True when the address may register while sign-ups are closed: it holds an open invitation. */
+export async function mayRegister(email: string, next: string) {
+  if (!env.signupsClosed) return true;
+  const token = next.startsWith("/invite?") ? new URLSearchParams(next.slice(8)).get("token") : null; if (!token) return false;
+  return (await system()`select 1 from invites where token_hash = ${sha256(token)} and email = ${email.trim().toLowerCase()} and accepted_at is null and expires_at > now()`).length > 0;
+}
 export async function acceptInvite(c: { userId: string; email: string }, token: string) {
   return system().begin(async (tx) => {
     const [i] = await tx`update invites set accepted_at = now() where token_hash = ${sha256(token)} and accepted_at is null and expires_at > now() and email = ${c.email} returning workspace_id, role`;

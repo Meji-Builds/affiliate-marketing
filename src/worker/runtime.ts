@@ -38,14 +38,14 @@ export async function drain(max = 500) {
 const log = (level: string, msg: string, o: object = {}) => console.log(JSON.stringify({ t: new Date().toISOString(), level, msg, ...o }));
 
 export function startWorker(concurrency = Number(process.env.WORKER_CONCURRENCY ?? 8)) {
-  const id = randomUUID(); let stop = false; const active = new Set<Promise<unknown>>(); let lastSlow = 0;
+  const id = randomUUID(); let stop = false; const active = new Set<Promise<unknown>>(); let lastSlow = 0; const poll = Math.max(100, Number(process.env.WORKER_POLL_MS) || 500);
   const guard = async (name: string, f: () => Promise<unknown>) => { try { await f(); } catch (e) { log("error", `${name} failed`, { error: messageOf(e) }); } };
   const jobsLoop = (async () => {
     while (!stop) {
       let got = 0;
       await guard("claim", async () => { const jobs = await claim(concurrency - active.size); got = jobs.length; for (const j of jobs) { const t = Date.now(), p = execute(j).then((r) => log(r === "succeeded" ? "info" : "warn", "job", { id: j.id, kind: j.kind, workspace: j.workspace_id, attempt: j.attempt, result: r, ms: Date.now() - t })).catch((e) => log("error", "job crashed", { id: j.id, error: messageOf(e) })).finally(() => active.delete(p)); active.add(p); } });
       if (active.size >= concurrency) await Promise.race(active); // A finished job may free a workspace's slot or unblock a dependent job, so look again at once.
-      else if (!got) { let t!: NodeJS.Timeout; await Promise.race([...active, new Promise((r) => { t = setTimeout(r, 500); })]); clearTimeout(t); }
+      else if (!got) { let t!: NodeJS.Timeout; await Promise.race([...active, new Promise((r) => { t = setTimeout(r, poll); })]); clearTimeout(t); }
     }
   })();
   const tickLoop = (async () => {
@@ -53,7 +53,7 @@ export function startWorker(concurrency = Number(process.env.WORKER_CONCURRENCY 
       await guard("heartbeat", () => system()`insert into worker_heartbeats (worker_id) values (${id}) on conflict (worker_id) do update set beat_at = now()`);
       await guard("events", () => deliverEvents()); await guard("schedules", () => runSchedules()); await guard("publish", publishScheduled);
       if (Date.now() - lastSlow > 600_000) { lastSlow = Date.now(); await guard("daily", () => queueDaily()); await guard("cleanup", cleanup); }
-      for (let i = 0; i < 4 && !stop; i++) await new Promise((r) => setTimeout(r, 500));
+      for (let i = 0; i < 4 && !stop; i++) await new Promise((r) => setTimeout(r, poll));
     }
   })();
   log("info", "worker started", { id, concurrency });

@@ -1,7 +1,7 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { system } from "@/core/db";
-import { acceptInvite, changePassword, createWorkspace, deleteAccount, login, logout, register, requestReset, resetPassword, SESSION_COOKIE, switchWorkspace, verifyEmail, createSession } from "@/modules/auth";
+import { acceptInvite, changePassword, createWorkspace, deleteAccount, login, logout, mayRegister, register, requestReset, resetPassword, SESSION_COOKIE, switchWorkspace, verifyEmail, createSession } from "@/modules/auth";
 import { setSubscription } from "@/modules/distribution";
 import { UserError } from "@/core/errors";
 import { actPlain, setSession, str, type Res } from "@/server/ctx";
@@ -12,6 +12,7 @@ async function open(f: () => Promise<Partial<Res> | void>): Promise<Res> { try {
 const token = async () => (await cookies()).get(SESSION_COOKIE)?.value;
 
 export const signUp = async (next: string, ref: string, f: FormData) => open(async () => {
+  if (!(await mayRegister(str(f, "email"), next))) throw new UserError("Sign-ups are closed. Ask the owner for an invitation.");
   const h = await headers(), id = await register({ email: str(f, "email"), name: str(f, "name"), password: String(f.get("password") ?? ""), workspace: str(f, "workspace"), ref: ref || undefined, ip: clientIp(h) });
   await setSession(await createSession(id, h.get("user-agent") ?? undefined)); return { redirect: safeNext(next) };
 });
