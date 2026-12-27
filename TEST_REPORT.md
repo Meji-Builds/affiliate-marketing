@@ -42,5 +42,5 @@ axe found no WCAG 2.2 A or AA violations on 40 application and public screens in
 ## Not tested
 
 - Any live service: AI model, Stripe, Paystack, Awin, Impact, Search Console, email or social channels. Requests and answers were tested against local stand-ins built from the public documentation.
-- The container image, Compose file, Caddy configuration and CI workflow. No container service was available here.
+- The container image, Compose file, Caddy configuration and CI workflow. No container service was available here. The image's build steps and final file layout were reproduced by hand on 24 December 2026: migrations ran, and web and worker reported healthy.
 - Firefox and Safari, screen readers, long-running operation, and load from many machines.
