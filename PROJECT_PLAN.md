@@ -6,7 +6,7 @@
 | 2 Core value | Catalog, scoring, websites, content checks, tracking | Done |
 | 3 Automation | Agents, workflows, builder, distribution, SEO, experiments | Done, except the connections listed in BLOCKERS.md |
 | 4 SaaS | Plans, billing, limits, referrals, API, white label, owner console | Done with a test provider. Live payments untested |
-| 5 Hardening | Tests, load, recovery, accessibility, deployment files, documents | Done, except running the containers |
+| 5 Hardening | Tests, load, recovery, accessibility, deployment files, documents | Done, except running the containers. The image builds in CI |
 
 ## Next, in order
 

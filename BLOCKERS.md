@@ -10,7 +10,7 @@
 | Posting to channels | No tokens; Meta, LinkedIn, X and Pinterest review apps | Test channel that keeps posts in an outbox | Approved apps and tokens |
 | Email | No sender | Messages kept in the outbox | Resend key and a verified domain |
 | Search Console | No service account | CSV import | Service account added to the property |
-| Containers and live SSL | No container service or public domain here | Same server and worker bundles were run directly | Follow DEPLOYMENT.md on a staging server |
+| Running the containers together, and live SSL | No server or public domain yet | The image builds in CI, and its server and worker were run outside a container | Follow DEPLOYMENT.md on a staging server |
 
 ## Not built
 

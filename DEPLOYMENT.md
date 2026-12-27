@@ -1,6 +1,6 @@
 # Deployment
 
-The image, Compose file and proxy configuration are written but have not been run (see [BLOCKERS.md](BLOCKERS.md)). Try them on a staging server first.
+CI builds the image on every push to `main`. The Compose setup and the proxy with automatic certificates have not been run yet (see [BLOCKERS.md](BLOCKERS.md)). Try them on a staging server first.
 
 ## One server
 

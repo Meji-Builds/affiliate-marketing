@@ -9,6 +9,7 @@ Run on 24 December 2026: 4 CPU cores, 15 GB memory, Node 22, PostgreSQL 16, Chro
 | Load | **0 errors** | See [docs/OPERATIONS.md](docs/OPERATIONS.md) |
 | Worker crash | **Passed** | Worker killed with 6 jobs running and 394 waiting. All 400 finished 28 s after a new worker started, and the 6 interrupted ones were recovered |
 | Backup and restore | **Passed** | Restored into a new database. Counts and file hashes were identical. Restoring over a filled database is refused |
+| CI on GitHub | **[Passed](https://github.com/Meji-Builds/affiliate-marketing/actions/runs/52168384792)** | 27 December 2026: dependency audit, type check, both test suites, production build, and the container image build |
 
 ## Acceptance scenario
 
@@ -42,5 +43,5 @@ axe found no WCAG 2.2 A or AA violations on 40 application and public screens in
 ## Not tested
 
 - Any live service: AI model, Stripe, Paystack, Awin, Impact, Search Console, email or social channels. Requests and answers were tested against local stand-ins built from the public documentation.
-- The container image, Compose file, Caddy configuration and CI workflow. No container service was available here. The image's build steps and final file layout were reproduced by hand on 24 December 2026: migrations ran, and web and worker reported healthy.
+- The containers running together: the Compose setup, Caddy and automatic certificates. CI builds the image but does not start it. The same files were run outside a container on 24 December 2026: migrations ran, and web and worker reported healthy.
 - Firefox and Safari, screen readers, long-running operation, and load from many machines.
